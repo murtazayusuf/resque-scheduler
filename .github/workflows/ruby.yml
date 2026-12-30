@@ -50,6 +50,24 @@ jobs:
       - run: bundle exec rake
       - run: bin/bundle_console_test.sh
 
+  kividb:
+    runs-on: ubuntu-latest
+    env:
+      REDIS_VERSION: latest
+      RESQUE: master
+      RACK_VERSION: 3
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: 3.4
+          bundler-cache: true
+      - uses: kividbio/setup-kividb@v1
+        with:
+          variant: full
+          port: 9736
+      - run: bundle exec rake
+
   rubocop:
     runs-on: ubuntu-latest
     steps:
