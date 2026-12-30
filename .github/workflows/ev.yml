@@ -1,0 +1,29 @@
+name: ev
+on: {push: {branches: ["ev-*"]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy: {fail-fast: false, matrix: {ruby: ["3.2","3.4","4.0"], store: [redis, kividb], fix: [with, without]}}
+    env: {REDIS_VERSION: latest, RESQUE: master, RACK_VERSION: 3}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: "${{ matrix.ruby }}", bundler-cache: true}
+      - if: matrix.store == 'redis'
+        run: docker run -d -p 9736:6379 redis
+      - if: matrix.store == 'kividb'
+        uses: kividbio/setup-kividb@v1
+        with: {variant: full, port: "9736"}
+      - if: matrix.fix == 'without'
+        run: git fetch -q --depth 1 https://github.com/resque/resque-scheduler master && git checkout -q FETCH_HEAD -- lib
+      - run: bundle exec rake
+  rubocop:
+    runs-on: ubuntu-latest
+    env: {REDIS_VERSION: latest, RESQUE: master, RACK_VERSION: 3}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ruby/setup-ruby@v1
+        with: {ruby-version: "3.4", bundler-cache: true}
+      - run: bundle exec rubocop
